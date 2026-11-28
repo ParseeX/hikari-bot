@@ -1,11 +1,13 @@
 """自动确认结果的只读快照；损坏时退回人工映射，禁止影响正式卡密。"""
 import json
+import os
 from pathlib import Path
 
 from hikari_bot.core.constants import DATA_DIR
 
 
-STATE_PATH = Path(DATA_DIR) / 'overframe' / 'approved.json'
+STATE_PATH = Path(os.environ.get('HIKARI_SHARED_CARD_POLICY',
+                                str(Path(DATA_DIR) / 'overframe' / 'approved.json')))
 _cached = (None, {})
 
 

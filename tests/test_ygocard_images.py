@@ -75,7 +75,7 @@ def test_get_image_by_id_falls_back_to_chinese_source(monkeypatch):
         assert cropped_image.getpixel((147, 147))[2] > 200
     assert session.urls == [
         f"{ygocard.IMAGE_ORIGIN}12345678.jpg",
-        f"{ygocard.IMAGE_CHINESE}12345678.jpg",
+        "https://cdn.233.momobako.com/ygoimg/ygopro/12345678.webp",
     ]
     assert "IMAGE_ORIGIN" in logs[0]
 
@@ -97,7 +97,7 @@ def card_bytes(size=(200, 290)):
 def test_temporary_id_resolves_exact_card_and_caches_real_backup(monkeypatch, tmp_path):
     card = card_bytes()
     session = _FakeSession([
-        _FakeResponse(404), _FakeResponse(404), _FakeResponse(404),
+        _FakeResponse(404), _FakeResponse(404), _FakeResponse(404), _FakeResponse(404),
         _FakeResponse(200, json.dumps({'data': [{'id': 50849686, 'name': 'Flashforce Sword'}]}).encode()),
         _FakeResponse(200, card),
     ])
@@ -109,14 +109,14 @@ def test_temporary_id_resolves_exact_card_and_caches_real_backup(monkeypatch, tm
     assert not (tmp_path/'100268021.jpg').exists()
     assert (tmp_path/'fallback'/'100268021.jpg').read_bytes() == card
     assert asyncio.run(ygocard.get_ygopic(100268021)) == card
-    assert len(session.urls) == 5
+    assert len(session.urls) == 6
 
 
 def test_blank_cache_and_primary_are_replaced_by_real_backup(monkeypatch, tmp_path):
     blank = image_bytes((200, 290), 'white')
     (tmp_path/'123.jpg').write_bytes(blank)
     card = card_bytes()
-    session = _FakeSession([_FakeResponse(200, blank), _FakeResponse(200, card)])
+    session = _FakeSession([_FakeResponse(200, blank), _FakeResponse(200, blank), _FakeResponse(200, card)])
     monkeypatch.setattr(ygocard.aiohttp, 'ClientSession', lambda: session)
     monkeypatch.setattr(ygocard, 'CARD_PICS', str(tmp_path))
     assert asyncio.run(ygocard.get_ygopic(123)) == card
@@ -128,7 +128,7 @@ def test_failed_sources_never_cache_placeholder_and_next_call_recovers(monkeypat
     placeholder = BytesIO()
     Image.frombytes('RGB', (8, 8), _UNKNOWN).save(placeholder, format='PNG')
     unknown = placeholder.getvalue()
-    session = _FakeSession([_FakeResponse(200, unknown)] * 3)
+    session = _FakeSession([_FakeResponse(200, unknown)] * 4)
     monkeypatch.setattr(ygocard.aiohttp, 'ClientSession', lambda: session)
     monkeypatch.setattr(ygocard, 'CARD_PICS', str(tmp_path))
     async def missing():
@@ -247,7 +247,7 @@ def test_unknown_card_does_not_download_images(monkeypatch):
 
 
 def test_full_card_timeout_uses_backup_instead_of_placeholder(monkeypatch, tmp_path):
-    session = _FakeSession([TimeoutError(), _FakeResponse(200, card_bytes((421, 614)))])
+    session = _FakeSession([TimeoutError(), _FakeResponse(404), _FakeResponse(200, card_bytes((421, 614)))])
     monkeypatch.setattr(ygocard.aiohttp, 'ClientSession', lambda: session)
     monkeypatch.setattr(ygocard, 'CARD_PICS', str(tmp_path))
     data = asyncio.run(ygocard.get_ygopic(23219323, half=False))

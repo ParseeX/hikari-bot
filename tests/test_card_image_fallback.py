@@ -82,7 +82,7 @@ def test_both_entrypoints_recover_from_missing_invalid_or_timed_out_sources(monk
     if not artwork:
         assert (tmp_path / 'fallback' / '101307030.jpg').read_bytes() == data
         assert asyncio.run(loader(101307030)) == data
-        assert len(session.urls) == 3
+        assert len(session.urls) == 4
 
 
 @pytest.mark.parametrize('artwork', [True, False])

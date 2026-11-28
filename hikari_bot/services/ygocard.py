@@ -12,6 +12,8 @@ from hikari_bot.core.constants import DATA_DIR
 from hikari_bot.services.card_catalog import CardCatalog
 from hikari_bot.services import card_art
 from hikari_bot.services.card_image_cache import read_card_image, valid_card_image, write_card_image
+from hikari_bot.services.card_image_policy import card_image_code, chinese_cache_paths
+from hikari_bot.services.mycard_archive.overframe import image_card_info
 from hikari_bot.services.card_image_sources import (
     IMAGE_ORIGIN, IMAGE_FULL, IMAGE_CHINESE, IMAGE_TIMEOUT,
     ImageSource, download_image, image_sources,
@@ -128,11 +130,18 @@ async def _identified_source(session, source, code, identity):
 
 async def get_ygopic(id: int, half: bool = True, *, refresh=False):
     """中文源优先，真实备用卡图单独缓存；占位图和空白图片不入缓存。"""
+    id = int(id)
+    try:
+        info = await asyncio.to_thread(image_card_info, catalog, id)
+    except (OSError, sqlite3.Error):
+        info = None
+    id = card_image_code(id, info)
     directory = CARD_PICS if half else os.path.join(CARD_PICS, 'full')
     local_path = os.path.join(directory, f'{id}.jpg')
-    cached = await asyncio.to_thread(read_card_image, local_path)
-    if cached:
-        return cached
+    for path in chinese_cache_paths(CARD_PICS, id, half=half):
+        cached = await asyncio.to_thread(read_card_image, path)
+        if cached:
+            return cached
     identity = await _image_identity(id)
     # 旧备用缓存只检查过图片格式，不能证明迁移过编号的卡片身份。
     fallback_path = os.path.join(directory, 'fallback-identified' if identity else 'fallback', f'{id}.jpg')
@@ -152,14 +161,15 @@ async def get_ygopic(id: int, half: bool = True, *, refresh=False):
                 await log_message(f'[get_ygopic] 缓存写入失败 id={id} error={type(error).__name__}')
             return data
 
-        primary, *backups = image_sources(id, half=half, pre_release_code=(identity or {}).get('temporary_id'))
-        data = await download(primary, local_path)
-        if data:
-            return data
+        sources = image_sources(id, half=half, pre_release_code=(identity or {}).get('temporary_id'))
+        for primary in sources[:2]:
+            data = await download(primary, local_path)
+            if data:
+                return data
         # 后台重试中文源时仍可继续使用真实备用图，无需重复下载。
         if fallback:
             return fallback
-        for source in backups:
+        for source in sources[2:]:
             source = await _identified_source(session, source, id, identity)
             if source is None:
                 continue

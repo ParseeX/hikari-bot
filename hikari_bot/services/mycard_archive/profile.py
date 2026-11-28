@@ -1,15 +1,6 @@
 """玩家公开卡组页：只输出公开资料，不返回采集状态、对局原文或用户绑定。"""
 from .sorting import sort_sections
-from .overframe import preferred_image
-
-
-def card_image_code(code, info):
-    """旧先行编号优先用已确认的出框图；正式卡密和明确异画原样保留。"""
-    temporary = (info or {}).get('temporary_id')
-    canonical = (info or {}).get('id')
-    if temporary and canonical and int(temporary) == code and 0 < int(canonical) < 100000000:
-        return preferred_image(int(canonical), info)
-    return code
+from ..card_image_policy import card_image_code as card_image_code
 
 
 def profile_payload(player, version, stats, catalog, title=''):

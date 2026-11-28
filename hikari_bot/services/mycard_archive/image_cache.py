@@ -3,11 +3,13 @@ import asyncio
 from functools import partial
 from pathlib import Path
 import time
+import sqlite3
 
 from nonebot import logger
 
 from hikari_bot.services.card_image_cache import read_card_image
 from hikari_bot.services.ygocard import CARD_PICS, get_ygopic
+from hikari_bot.services.card_image_policy import card_image_code, chinese_cache_paths
 
 
 class CardImageCache:
@@ -27,16 +29,20 @@ class CardImageCache:
         self.tasks = []
         self.downloaded = 0
         self.last_status = None
+        self.image_codes = {}
 
     def cached(self, code):
-        if self.valid_file(self.directory / f'{code}.jpg'):
+        code = self.image_codes.get(code, code)
+        if any(self.valid_file(path) for path in chinese_cache_paths(self.directory, code)):
             return True
-        path = self.directory / 'fallback' / f'{code}.jpg'
-        try:
-            # 真实备用图可以离线使用，每天由后台检查中文源是否补齐。
-            return time.time() - path.stat().st_mtime < 86400 and self.valid_file(path)
-        except OSError:
-            return False
+        for folder in ('fallback', 'fallback-identified', 'full/fallback'):
+            path = self.directory / folder / f'{code}.jpg'
+            try:
+                if time.time() - path.stat().st_mtime < 86400 and self.valid_file(path):
+                    return True
+            except OSError:
+                pass
+        return False
 
     def valid_file(self, path):
         try:
@@ -56,6 +62,13 @@ class CardImageCache:
         if not self.library.path.is_file():
             return [], []
         cards = self.library.card_ids()
+        from hikari_bot.services.ygocard import catalog
+        try:
+            info = catalog.cards_by_id(cards)
+            self.image_codes = {code: card_image_code(code, info.get(code)) for code in cards}
+        except (OSError, sqlite3.Error):
+            # 资料库暂不可用时维持上一次解析，不能重新接受已知错误的旧编号缓存。
+            pass
         return cards, [code for code in cards if not self.cached(code)]
 
     async def scan_once(self):
@@ -88,9 +101,10 @@ class CardImageCache:
                     await self.download(code)
                     # 中文源仍缺图时下载入口会复用有效备用图；记录本次检查，
                     # 保留图片内容，下一天再检查中文源，避免按旧时间反复报失败。
-                    fallback = self.directory / 'fallback' / f'{code}.jpg'
-                    if await asyncio.to_thread(self.valid_file, fallback):
-                        await asyncio.to_thread(fallback.touch)
+                    for folder in ('fallback', 'fallback-identified', 'full/fallback'):
+                        fallback = self.directory / folder / f'{self.image_codes.get(code, code)}.jpg'
+                        if await asyncio.to_thread(self.valid_file, fallback):
+                            await asyncio.to_thread(fallback.touch)
                     if not await asyncio.to_thread(self.cached, code):
                         raise ValueError('卡图待刷新')
                     self.downloaded += 1

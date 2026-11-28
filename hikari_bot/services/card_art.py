@@ -6,6 +6,7 @@ from PIL import Image, ImageOps
 
 IMAGE_ORIGIN = "https://images.ygoprodeck.com/images/cards_cropped/"
 IMAGE_CHINESE = "https://cdn.233.momobako.com/ygopro/pics/"
+IMAGE_CHINESE_WEBP = "https://cdn.233.momobako.com/ygoimg/ygopro/"
 IMAGE_TIMEOUT = aiohttp.ClientTimeout(total=10, connect=3, sock_read=6)
 _CHINESE_CARD_ART_CROP = (0.1325, 0.1897, 0.87, 0.6983)
 CARD_ART_SIZE = (624, 624)
@@ -42,6 +43,7 @@ async def get_image_by_id(id: int, *, log_message=_quiet_log):
     """根据卡片 ID 下载卡图，主源不可用时回退到中文源。"""
     image_urls = (
         ("IMAGE_ORIGIN", IMAGE_ORIGIN + str(id) + ".jpg"),
+        ("IMAGE_CHINESE_WEBP", IMAGE_CHINESE_WEBP + str(id) + ".webp"),
         ("IMAGE_CHINESE", IMAGE_CHINESE + str(id) + ".jpg"),
     )
     async with aiohttp.ClientSession() as session:
@@ -50,7 +52,7 @@ async def get_image_by_id(id: int, *, log_message=_quiet_log):
                 async with session.get(image_url, timeout=IMAGE_TIMEOUT) as response:
                     if response.status == 200:
                         image_data = await asyncio.to_thread(_valid_image, await response.read())
-                        if source_name == "IMAGE_CHINESE":
+                        if source_name in {"IMAGE_CHINESE_WEBP", "IMAGE_CHINESE"}:
                             return _crop_chinese_card_art(image_data)
                         return image_data
 

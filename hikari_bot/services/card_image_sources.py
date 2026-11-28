@@ -10,8 +10,9 @@ from hikari_bot.services.card_image_cache import valid_card_image
 IMAGE_ORIGIN = 'https://images.ygoprodeck.com/images/cards_cropped/'
 IMAGE_FULL = 'https://images.ygoprodeck.com/images/cards/'
 IMAGE_CHINESE = 'https://cdn.233.momobako.com/ygopro/pics/'
+IMAGE_CHINESE_WEBP = 'https://cdn.233.momobako.com/ygoimg/ygopro/'
 IMAGE_PRE_RELEASE = 'https://cdncf.moecube.com/ygopro-super-pre/data/pics/'
-# 四个候选地址、CDN 一次重试及身份查询至多 23 秒，为 25 秒总上限留余量。
+# 各来源请求单独限时；调用入口另设整体超时，取消后不再尝试备用源。
 IMAGE_TIMEOUT = aiohttp.ClientTimeout(total=4, connect=2, sock_read=3)
 
 
@@ -24,15 +25,16 @@ class ImageSource:
 
 
 def image_sources(code, *, artwork=False, half=False, pre_release_code=None):
-    """保留原有源顺序；先行源使用主库登记的旧编号，无缩略图后缀。"""
+    """完整卡面优先新中文源；插画仍优先裁切源。先行源使用登记的旧编号。"""
+    webp = ImageSource('IMAGE_CHINESE_WEBP', f'{IMAGE_CHINESE_WEBP}{code}.webp')
     chinese = ImageSource('IMAGE_CHINESE', f'{IMAGE_CHINESE}{code}.jpg' + ('!half' if half and not artwork else ''))
     backups = []
     if pre_release_code and int(pre_release_code) != int(code):
         backups.append(ImageSource('IMAGE_PRE_RELEASE', f'{IMAGE_PRE_RELEASE}{int(pre_release_code)}.jpg'))
     backups.append(ImageSource('IMAGE_PRE_RELEASE', f'{IMAGE_PRE_RELEASE}{code}.jpg', retries=1))
     if artwork:
-        return (ImageSource('IMAGE_ORIGIN', f'{IMAGE_ORIGIN}{code}.jpg', full_card=False), chinese, *backups)
-    return (chinese, ImageSource('IMAGE_FULL', f'{IMAGE_FULL}{code}.jpg'), *backups)
+        return (ImageSource('IMAGE_ORIGIN', f'{IMAGE_ORIGIN}{code}.jpg', full_card=False), webp, chinese, *backups)
+    return (webp, chinese, ImageSource('IMAGE_FULL', f'{IMAGE_FULL}{code}.jpg'), *backups)
 
 
 async def download_image(session, source, *, log_message):
