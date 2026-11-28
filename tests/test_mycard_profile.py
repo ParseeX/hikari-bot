@@ -46,10 +46,21 @@ def test_broken_chinese_image_falls_back_to_english():
     calls = []
     async def download(session, url):
         calls.append(url)
-        if url.startswith(CHINESE): raise ValueError('占位图')
+        if 'momobako.com/' in url: raise ValueError('占位图')
         return b'english-card'
     assert asyncio.run(fetch_card_image(42, {}, download=download)) == (b'english-card', 'en')
-    assert calls == [CHINESE + '42.jpg', ENGLISH + '42.jpg']
+    assert calls == ['https://cdn.233.momobako.com/ygoimg/ygopro/42.webp',
+                     CHINESE + '42.jpg', ENGLISH + '42.jpg']
+
+
+@pytest.mark.parametrize('code', [10000100, 99522650])
+def test_current_chinese_webp_recovers_cards_missing_from_legacy_and_english(code):
+    calls = []
+    async def download(session, url):
+        calls.append(url)
+        return b'correct-chinese' if url == f'https://cdn.233.momobako.com/ygoimg/ygopro/{code}.webp' else None
+    assert asyncio.run(fetch_card_image(code, {'id': code}, download=download)) == (b'correct-chinese', 'zh')
+    assert len(calls) == 1
 
 
 def test_chinese_image_is_preferred_and_all_sources_missing_is_explicit():
@@ -209,7 +220,8 @@ def test_confirmed_canonical_chinese_precedes_english():
         calls.append(url)
         return b'chinese' if url == CHINESE + '24.jpg' else None
     assert asyncio.run(fetch_card_image(42, {'id': 24}, download=download)) == (b'chinese', 'zh')
-    assert calls == [CHINESE + '42.jpg', CHINESE + '24.jpg']
+    assert calls == ['https://cdn.233.momobako.com/ygoimg/ygopro/42.webp', CHINESE + '42.jpg',
+                     'https://cdn.233.momobako.com/ygoimg/ygopro/24.webp', CHINESE + '24.jpg']
 
 
 def test_check_only_chinese_does_not_download_english_when_server_cache_is_empty(images, monkeypatch):

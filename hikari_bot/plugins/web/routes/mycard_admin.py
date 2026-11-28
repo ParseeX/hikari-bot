@@ -1,6 +1,7 @@
 """MyCard 管理后台：独立密码登录和主卡组分类映射。"""
 from pathlib import Path
 import asyncio
+import hashlib
 import sqlite3
 from typing import Literal
 
@@ -20,6 +21,7 @@ from hikari_bot.services.mycard_archive.presentation import deck_url
 from hikari_bot.services.mycard_archive.replay import Deck
 from hikari_bot.services.mycard_archive.sorting import sort_sections
 from hikari_bot.services.mycard_archive.profile import card_image_code
+from hikari_bot.services.mycard_archive.full_image import load_disk_image
 from hikari_bot.services.mycard_archive import account_admin
 from hikari_bot.services.mycard_archive.spectator import CredentialError
 
@@ -186,14 +188,21 @@ def player_decks(player: str = Query('', max_length=100)):
                                     for code in (*version.deck.main, *version.deck.extra, *version.deck.side)}
                        if code >= 100000000}
         displayed_versions = []
+        image_versions = {}
         for version in reversed(versions):
             # 排序仅用于后台展示，不能改变归档原始卡序或版本判定。
             main, extra, side = sort_sections(
                 version.deck.main, version.deck.extra, version.deck.side, catalog=card_catalog)
+            sections = {key: [image_codes.get(code, code) for code in codes]
+                        for key, codes in (('main', main), ('extra', extra), ('side', side))}
+            codes = set(sections['main'] + sections['extra'] + sections['side'])
+            for code in codes - image_versions.keys():
+                image, _ = load_disk_image(code, 'thumb')
+                image_versions[code] = hashlib.sha256(image).hexdigest() if image else None
             displayed_versions.append({
                 'updated_at': version.updated_at, 'first_seen': version.first_seen,
-                **{key: [image_codes.get(code, code) for code in codes]
-                   for key, codes in (('main', main), ('extra', extra), ('side', side))},
+                **sections,
+                'image_versions': {str(code): image_versions[code] for code in codes if image_versions[code]},
             })
         return {'player': player, 'versions': displayed_versions}
     except (OSError, ValueError, sqlite3.Error):

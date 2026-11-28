@@ -14,6 +14,7 @@ from hikari_bot.core.constants import DATA_DIR
 from hikari_bot.services.card_image_cache import valid_card_image, read_card_image, write_card_image
 
 CHINESE = 'https://cdn.233.momobako.com/ygopro/pics/'
+CHINESE_WEBP = 'https://cdn.233.momobako.com/ygoimg/ygopro/'
 ENGLISH = 'https://images.ygoprodeck.com/images/cards/'
 _cache = OrderedDict()
 _image_tasks = {}
@@ -57,12 +58,14 @@ async def download_image(session, url):
 async def fetch_chinese_image(code, info, *, download=download_image):
     async with aiohttp.ClientSession() as session:
         for candidate in dict.fromkeys((code, info.get('id') or code)):
-            try:
-                image = await download(session, f'{CHINESE}{candidate}.jpg')
-                if image:
-                    return image
-            except (aiohttp.ClientError, TimeoutError, OSError, ValueError):
-                pass
+            # 百鸽现用 WebP 路径；旧 JPG 库缺少新卡，仍保留作故障回退。
+            for url in (f'{CHINESE_WEBP}{candidate}.webp', f'{CHINESE}{candidate}.jpg'):
+                try:
+                    image = await download(session, url)
+                    if image:
+                        return image
+                except (aiohttp.ClientError, TimeoutError, OSError, ValueError):
+                    pass
     return None
 
 
