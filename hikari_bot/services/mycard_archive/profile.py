@@ -1,6 +1,6 @@
 """玩家公开卡组页：只输出公开资料，不返回采集状态、对局原文或用户绑定。"""
 from .sorting import sort_sections
-from .overframe import OVERFRAME_IMAGES
+from .overframe import preferred_image
 
 
 def card_image_code(code, info):
@@ -8,7 +8,7 @@ def card_image_code(code, info):
     temporary = (info or {}).get('temporary_id')
     canonical = (info or {}).get('id')
     if temporary and canonical and int(temporary) == code and 0 < int(canonical) < 100000000:
-        return OVERFRAME_IMAGES.get(int(canonical), int(canonical))
+        return preferred_image(int(canonical), info)
     return code
 
 

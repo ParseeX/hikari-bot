@@ -234,7 +234,17 @@ def test_shutdown_cancels_downloads_without_marking_success(tmp_path):
 
 def test_plugin_registers_background_lifecycle_without_waiting_for_downloads(monkeypatch):
     import nonebot
+    import sys
     hooks = {}
+    jobs = {}
+    monkeypatch.setattr(nonebot, 'require', lambda name: None)
+    def scheduled_job(*args, **kwargs):
+        def register(fn):
+            jobs[kwargs['id']] = fn
+            return fn
+        return register
+    monkeypatch.setitem(sys.modules, 'nonebot_plugin_apscheduler',
+                        SimpleNamespace(scheduler=SimpleNamespace(scheduled_job=scheduled_job)))
     monkeypatch.setattr(nonebot, 'get_driver', lambda: SimpleNamespace(
         on_startup=lambda fn: hooks.setdefault('start', fn),
         on_shutdown=lambda fn: hooks.setdefault('stop', fn)))
@@ -250,6 +260,11 @@ def test_plugin_registers_background_lifecycle_without_waiting_for_downloads(mon
     async def recovery_stop(): calls.append('recovery-stop')
     module.start_image_recovery = recovery_start
     module.stop_image_recovery = recovery_stop
-    asyncio.run(hooks['start']())
-    asyncio.run(hooks['stop']())
+    async def run():
+        await hooks['start']()
+        assert not module._overframe_task.done()
+        assert 'mycard_overframe_sync' in jobs
+        await hooks['stop']()
+        assert module._overframe_task.done()
+    asyncio.run(run())
     assert calls == ['start','recovery-start','stop','recovery-stop']

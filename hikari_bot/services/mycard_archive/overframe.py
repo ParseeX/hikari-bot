@@ -118,4 +118,15 @@ def image_card_info(catalog, code):
     info = catalog.by_id(code)
     if info is None and code in OVERFRAME_CARDS:
         info = catalog.by_id(OVERFRAME_CARDS[code])
+    if info is None:
+        from .overframe_state import automatic_card_info
+        info = automatic_card_info(catalog, code)
     return info
+
+
+def preferred_image(code, info):
+    """人工确认优先；自动匹配只补充未登记卡片。"""
+    if code in OVERFRAME_IMAGES:
+        return OVERFRAME_IMAGES[code]
+    from .overframe_state import automatic_image
+    return automatic_image(code, info)
