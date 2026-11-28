@@ -453,3 +453,26 @@ def test_admin_player_decks_sort_ygopro_without_changing_saved_cards(web, root, 
     assert version['extra'] == [39, 40, 38]
     assert version['side'] == [40, 40, 38]
     assert (root / 'manual-decks.json').read_bytes() == before
+
+
+def test_admin_deck_display_uses_official_id_without_rewriting_history(web, root, monkeypatch):
+    from hikari_bot.services.mycard_archive.presentation import deck_url
+    module, client = web
+    info = {100268010: {'id': 99522650, 'temporary_id': '100268010'},
+            24203750: {'id': 24203749, 'temporary_id': '101306027'}}
+    monkeypatch.setattr(module, 'catalog', lambda: SimpleNamespace(
+        by_id=lambda code: info.get(code, {'id': code}), deck_sort_data=lambda codes: {}))
+    client.post('/mc/admin/api/login', json={'password': PASSWORD})
+    endpoint = '/mc/admin/api/manual-decks'
+    original = Deck('甲', (100268010, 24203750) + (123,) * 38, (), (100268010,))
+    response = client.post(endpoint, json={'revision': client.get(endpoint).json()['revision'],
+        'player': '甲', 'link': deck_url(original)})
+    assert response.status_code == 200
+    before = (root / 'manual-decks.json').read_bytes()
+    result = client.get('/mc/admin/api/player-decks', params={'player': '甲'})
+    assert result.status_code == 200
+    deck = result.json()['versions'][0]
+    assert 100268010 not in deck['main'] and 99522650 in deck['main']
+    assert 24203750 in deck['main']
+    assert deck['side'] == [99522650]
+    assert (root / 'manual-decks.json').read_bytes() == before

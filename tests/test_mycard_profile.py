@@ -27,6 +27,21 @@ def test_repeated_cards_missing_catalog_and_large_side_are_not_dropped():
     assert profile_payload('玩家', None, {}, Catalog())['deck'] is None
 
 
+def test_profile_uses_official_image_for_migrated_id_but_preserves_artwork_and_deck():
+    cards = {
+        100268010: {'id': 99522650, 'temporary_id': '100268010'},
+        24203750: {'id': 24203749, 'temporary_id': '101306027'},
+        100000001: {'id': 100000001, 'temporary_id': '100000001'},
+    }
+    catalog = SimpleNamespace(deck_sort_data=lambda codes: {}, cards_by_id=lambda codes: cards)
+    version = SimpleNamespace(deck=SimpleNamespace(main=tuple(cards), extra=(), side=()), updated_at=1)
+    deck = profile_payload('甲', version, {}, catalog)['deck']
+    assert deck['cards']['100268010']['image'] == '/mc/api/card-image/99522650'
+    assert deck['cards']['24203750']['image'] == '/mc/api/card-image/24203750'
+    assert deck['cards']['100000001']['image'] == '/mc/api/card-image/100000001'
+    assert 100268010 in deck['main']
+
+
 def test_broken_chinese_image_falls_back_to_english():
     calls = []
     async def download(session, url):

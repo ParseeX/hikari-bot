@@ -22,7 +22,7 @@ from hikari_bot.services.mycard_archive.replay import Deck
 from hikari_bot.services.mycard_archive.rule_admin import RuleAdmin, representative_cards
 from hikari_bot.services.mycard_archive.art import card_art
 from hikari_bot.services.mycard_archive.short_links import ShortLinks
-from hikari_bot.services.mycard_archive.profile import profile_payload, profile_ydk
+from hikari_bot.services.mycard_archive.profile import profile_payload, profile_ydk, card_image_code
 from hikari_bot.services.mycard_archive.full_image import full_card_image, check_chinese_image, next_chinese_check
 
 
@@ -237,6 +237,7 @@ async def profile_image(code: int, request: Request,
         raise HTTPException(503, '卡片资料暂不可用', headers=HEADERS) from None
     if not info:
         raise HTTPException(404, '卡片不存在', headers=HEADERS)
+    code = card_image_code(code, info)
     image, language = await full_card_image(code, info, refresh, size)
     if not image:
         raise HTTPException(404, '图片暂不可用', headers={'Cache-Control': 'public, max-age=60'})
@@ -260,6 +261,7 @@ async def refresh_profile_image(code: int, size: str = Query('full', pattern='^(
         raise HTTPException(503, '卡片资料暂不可用', headers=HEADERS) from None
     if not info:
         raise HTTPException(404, '卡片不存在', headers=HEADERS)
+    code = card_image_code(code, info)
     image = await check_chinese_image(code, info, size)
     return JSONResponse({'language': 'zh' if image else 'en',
                          'version': hashlib.sha256(image).hexdigest() if image else None,

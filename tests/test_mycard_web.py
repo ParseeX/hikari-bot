@@ -88,6 +88,25 @@ def test_stable_image_url_caches_fallback_and_etag_avoids_retransmission(web, mo
     assert matching.headers['cache-control'] == 'public, max-age=31536000'
 
 
+def test_migrated_card_image_and_refresh_bypass_wrong_temporary_cache(web, monkeypatch):
+    module, client, _, _ = web
+    info = {'id': 99522650, 'temporary_id': '100268010'}
+    monkeypatch.setattr(module, 'catalog', lambda: SimpleNamespace(by_id=lambda code: info))
+    calls = []
+    async def image(code, *args):
+        calls.append(code)
+        return (b'correct-magician' if code == 99522650 else b'wrong-trap'), 'en'
+    async def check(code, *args):
+        calls.append(code)
+        return None
+    monkeypatch.setattr(module, 'full_card_image', image)
+    monkeypatch.setattr(module, 'check_chinese_image', check)
+    monkeypatch.setattr(module, 'next_chinese_check', lambda code: calls.append(code))
+    assert client.get('/mc/api/card-image/100268010?size=thumb').content == b'correct-magician'
+    assert client.get('/mc/api/card-image/100268010/refresh').status_code == 200
+    assert calls == [99522650, 99522650, 99522650]
+
+
 @pytest.mark.parametrize('image', [None, b'chinese-image'])
 def test_refresh_returns_only_language_and_content_version(web, monkeypatch, image):
     import hashlib
@@ -163,7 +182,7 @@ def test_profile_returns_latest_deck_and_whitelisted_stats(web, monkeypatch):
         def deck_sort_data(self, codes): return {}
         def cards_by_id(self, codes): return {}
     monkeypatch.setattr(module, 'catalog', lambda: Catalog())
-    monkeypatch.setattr(module, 'deck_title', lambda *args: '测试卡组')
+    monkeypatch.setattr(module, 'deck_title', lambda *args, **kwargs: '测试卡组')
     monkeypatch.setattr(module.RuleAdmin, 'read', lambda self: ({'rules': []}, 'revision'))
     monkeypatch.setattr(module.front_stats, 'snapshot', lambda: {
         'players': ['甲'], 'stats': {'甲': {'rank': 1, 'score': 1234, '_history': ['private'], 'qq': 'private'}}})

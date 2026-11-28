@@ -2,6 +2,15 @@
 from .sorting import sort_sections
 
 
+def card_image_code(code, info):
+    """只将主库明确登记的旧先行编号转为正式卡密，保留异画编号。"""
+    temporary = (info or {}).get('temporary_id')
+    canonical = (info or {}).get('id')
+    if temporary and canonical and int(temporary) == code and 0 < int(canonical) < 100000000:
+        return int(canonical)
+    return code
+
+
 def profile_payload(player, version, stats, catalog, title=''):
     fields = ('rank', 'score', 'month_games', 'month_win_rate', 'month', 'trend',
               'stats_updated_at', 'history_complete')
@@ -21,7 +30,7 @@ def profile_payload(player, version, stats, catalog, title=''):
             'name': info.get('cn_name') or info.get('jp_name') or info.get('en_name') or f'卡片 {code}',
             'jp_name': info.get('jp_name', ''), 'en_name': info.get('en_name', ''),
             'text': info.get('text', {}), 'data': info.get('data', {}),
-            'image': f'/mc/api/card-image/{code}',
+            'image': f'/mc/api/card-image/{card_image_code(code, info)}',
         }
     result['deck'] = {'name': title or '未识别', 'main': main, 'extra': extra, 'side': side,
                       'updated_at': version.updated_at, 'cards': details}

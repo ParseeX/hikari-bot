@@ -19,6 +19,7 @@ from hikari_bot.services.mycard_archive.manual_decks import ManualDecks, StaleMa
 from hikari_bot.services.mycard_archive.presentation import deck_url
 from hikari_bot.services.mycard_archive.replay import Deck
 from hikari_bot.services.mycard_archive.sorting import sort_sections
+from hikari_bot.services.mycard_archive.profile import card_image_code
 from hikari_bot.services.mycard_archive import account_admin
 from hikari_bot.services.mycard_archive.spectator import CredentialError
 
@@ -179,6 +180,11 @@ def player_decks(player: str = Query('', max_length=100)):
         observations.sort(key=lambda row: (row['observed_at'], row.get('match_id', '')))
         versions = library._versions(observations)
         card_catalog = catalog()
+        # 九位先行卡号须有明确映射才替换；仅改变展示地址，避开旧图的浏览器缓存。
+        image_codes = {code: card_image_code(code, card_catalog.by_id(code))
+                       for code in {code for version in versions
+                                    for code in (*version.deck.main, *version.deck.extra, *version.deck.side)}
+                       if code >= 100000000}
         displayed_versions = []
         for version in reversed(versions):
             # 排序仅用于后台展示，不能改变归档原始卡序或版本判定。
@@ -186,7 +192,8 @@ def player_decks(player: str = Query('', max_length=100)):
                 version.deck.main, version.deck.extra, version.deck.side, catalog=card_catalog)
             displayed_versions.append({
                 'updated_at': version.updated_at, 'first_seen': version.first_seen,
-                'main': list(main), 'extra': list(extra), 'side': list(side),
+                **{key: [image_codes.get(code, code) for code in codes]
+                   for key, codes in (('main', main), ('extra', extra), ('side', side))},
             })
         return {'player': player, 'versions': displayed_versions}
     except (OSError, ValueError, sqlite3.Error):
