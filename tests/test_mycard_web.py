@@ -95,7 +95,7 @@ def test_migrated_card_image_and_refresh_bypass_wrong_temporary_cache(web, monke
     calls = []
     async def image(code, *args):
         calls.append(code)
-        return (b'correct-magician' if code == 99522650 else b'wrong-trap'), 'en'
+        return (b'correct-magician' if code == 99522651 else b'wrong-trap'), 'en'
     async def check(code, *args):
         calls.append(code)
         return None
@@ -104,7 +104,35 @@ def test_migrated_card_image_and_refresh_bypass_wrong_temporary_cache(web, monke
     monkeypatch.setattr(module, 'next_chinese_check', lambda code: calls.append(code))
     assert client.get('/mc/api/card-image/100268010?size=thumb').content == b'correct-magician'
     assert client.get('/mc/api/card-image/100268010/refresh').status_code == 200
-    assert calls == [99522650, 99522650, 99522650]
+    assert calls == [99522651, 99522651, 99522651]
+
+
+@pytest.mark.parametrize('code,expected', [(99522650, 99522650), (99522651, 99522651),
+                                         (100268010, 99522651), (99522652, None)])
+def test_verified_overframe_routes_without_catalog_alias(web, monkeypatch, code, expected):
+    module, client, _, _ = web
+    info = {'id': 99522650, 'temporary_id': '100268010'}
+    cards = {99522650: info, 100268010: info}
+    monkeypatch.setattr(module, 'catalog', lambda: SimpleNamespace(by_id=cards.get))
+    calls = []
+    async def image(code, info, *args):
+        calls.append(code)
+        assert info['id'] == 99522650
+        return str(code).encode(), 'zh'
+    async def check(code, info, *args):
+        calls.append(code)
+        return str(code).encode()
+    monkeypatch.setattr(module, 'full_card_image', image)
+    monkeypatch.setattr(module, 'check_chinese_image', check)
+    response = client.get(f'/mc/api/card-image/{code}')
+    refresh = client.get(f'/mc/api/card-image/{code}/refresh')
+    if expected is None:
+        assert response.status_code == refresh.status_code == 404
+        assert not calls
+    else:
+        assert response.status_code == refresh.status_code == 200
+        assert response.content == str(expected).encode()
+        assert calls == [expected, expected]
 
 
 @pytest.mark.parametrize('image', [None, b'chinese-image'])

@@ -471,12 +471,12 @@ def test_admin_deck_display_uses_official_id_without_rewriting_history(web, root
     assert response.status_code == 200
     before = (root / 'manual-decks.json').read_bytes()
     monkeypatch.setattr(module, 'load_disk_image', lambda code, size:
-                        (b'new-chinese-image', 'zh') if code == 99522650 else (None, None))
+                        (b'new-chinese-image', 'zh') if code == 99522651 else (None, None))
     result = client.get('/mc/admin/api/player-decks', params={'player': '甲'})
     assert result.status_code == 200
     deck = result.json()['versions'][0]
-    assert 100268010 not in deck['main'] and 99522650 in deck['main']
+    assert 100268010 not in deck['main'] and 99522651 in deck['main']
     assert 24203750 in deck['main']
-    assert deck['side'] == [99522650]
-    assert deck['image_versions'] == {'99522650': hashlib.sha256(b'new-chinese-image').hexdigest()}
+    assert deck['side'] == [99522651]
+    assert deck['image_versions'] == {'99522651': hashlib.sha256(b'new-chinese-image').hexdigest()}
     assert (root / 'manual-decks.json').read_bytes() == before

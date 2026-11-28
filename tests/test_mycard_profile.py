@@ -36,7 +36,7 @@ def test_profile_uses_official_image_for_migrated_id_but_preserves_artwork_and_d
     catalog = SimpleNamespace(deck_sort_data=lambda codes: {}, cards_by_id=lambda codes: cards)
     version = SimpleNamespace(deck=SimpleNamespace(main=tuple(cards), extra=(), side=()), updated_at=1)
     deck = profile_payload('甲', version, {}, catalog)['deck']
-    assert deck['cards']['100268010']['image'] == '/mc/api/card-image/99522650'
+    assert deck['cards']['100268010']['image'] == '/mc/api/card-image/99522651'
     assert deck['cards']['24203750']['image'] == '/mc/api/card-image/24203750'
     assert deck['cards']['100000001']['image'] == '/mc/api/card-image/100000001'
     assert 100268010 in deck['main']

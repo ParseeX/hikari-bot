@@ -23,6 +23,7 @@ from hikari_bot.services.mycard_archive.rule_admin import RuleAdmin, representat
 from hikari_bot.services.mycard_archive.art import card_art
 from hikari_bot.services.mycard_archive.short_links import ShortLinks
 from hikari_bot.services.mycard_archive.profile import profile_payload, profile_ydk, card_image_code
+from hikari_bot.services.mycard_archive.overframe import image_card_info
 from hikari_bot.services.mycard_archive.full_image import full_card_image, check_chinese_image, next_chinese_check
 
 
@@ -232,7 +233,7 @@ async def profile_image(code: int, request: Request,
     if not 0 < code < 2**31:
         raise HTTPException(404, '卡片不存在')
     try:
-        info = await asyncio.to_thread(catalog().by_id, code)
+        info = await asyncio.to_thread(image_card_info, catalog(), code)
     except (OSError, sqlite3.Error):
         raise HTTPException(503, '卡片资料暂不可用', headers=HEADERS) from None
     if not info:
@@ -256,7 +257,7 @@ async def refresh_profile_image(code: int, size: str = Query('full', pattern='^(
     if not 0 < code < 2**31:
         raise HTTPException(404, '卡片不存在', headers=HEADERS)
     try:
-        info = await asyncio.to_thread(catalog().by_id, code)
+        info = await asyncio.to_thread(image_card_info, catalog(), code)
     except (OSError, sqlite3.Error):
         raise HTTPException(503, '卡片资料暂不可用', headers=HEADERS) from None
     if not info:
