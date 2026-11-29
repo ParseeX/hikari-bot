@@ -95,6 +95,13 @@ class CardCatalog:
         with self.connect() as db:
             return self._info(db, self._by_id(db, value))
 
+    def aliases_for(self, catalog_id):
+        """按主库内部卡片 ID 返回全部手动别名，不包含正式名称和译名。"""
+        with self.connect() as db:
+            rows = db.execute("SELECT name FROM card_names WHERE card_id=? AND source='manual:alias' "
+                              'ORDER BY normalized,name', (catalog_id,))
+            return list(dict.fromkeys(row['name'] for row in rows))
+
     @staticmethod
     def _alias_rows(db, key):
         return db.execute('SELECT DISTINCT c.* FROM cards c JOIN card_names n ON n.card_id=c.id '

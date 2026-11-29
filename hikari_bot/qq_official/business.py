@@ -64,6 +64,9 @@ class Queries:
                     return await self.links.parse(request.shared_video_title, search_title=True, **options)
                 return Result(present('links.shared_video_missing'))
             return await self.links.parse(request.shared_video)
+        if command in {'查询别名', '别名查询', '别名'}:
+            from hikari_bot.services.card_aliases import query_alias_reply
+            return Result(await query_alias_reply(self.catalog, argument))
         if command == '添加别名':
             from hikari_bot.services.card_aliases import add_alias_reply
             return Result(await add_alias_reply(self.catalog, argument, with_receipt=True))

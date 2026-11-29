@@ -1,8 +1,30 @@
-"""各命令入口共用别名增删结果；权限由对应平台入口校验。"""
+"""各命令入口共用别名查询和增删结果；权限由对应平台入口校验。"""
 import asyncio
 import logging
 import sqlite3
 from .card_catalog import AmbiguousCardName, normalize
+
+
+async def query_alias_reply(catalog, argument):
+    argument = argument.strip()
+    if not argument:
+        return '用法：查询别名 卡名或卡密'
+    if len(argument) > 200:
+        return '查询内容过长，请使用卡名或卡密。'
+    if catalog is None:
+        return '卡片资料暂不可用，请稍后再试。'
+    try:
+        info = await asyncio.to_thread(catalog.search, argument, fuzzy=True)
+        if info is None:
+            return '未找到对应卡片，请换用完整卡名或准确的卡密。'
+        aliases = await asyncio.to_thread(catalog.aliases_for, info['catalog_id'])
+    except AmbiguousCardName as error:
+        return str(error)
+    except (OSError, sqlite3.Error):
+        logging.getLogger(__name__).exception('查询卡片别名失败')
+        return '别名查询失败，请稍后再试。'
+    name = info.get('cn_name') or info.get('jp_name') or info.get('en_name') or '未命名卡片'
+    return f'{name}的别名：\n' + '\n'.join(aliases) if aliases else f'{name}暂无别名。'
 
 
 class AliasAdded(str):
