@@ -1,5 +1,7 @@
 """已知旧功能的显式迁移状态，防止命令在新入口静默消失。"""
 from .output_templates import present
+import re
+from hikari_bot.services.link_targets import link_target
 IDENTITY = {"绑定", "查询绑定", "绑定查询", "添加标签", "删除标签", "查看标签"}
 NOTIFICATIONS = {"订阅", "退订", "切换通知", "添加账号", "删除账号", "切换门萨", "切换mensa", "门萨", "mensa"}
 TOURNAMENT = {"比赛查询", "比赛签到", "签到", "退赛", "新建比赛", "比赛卡组确认", "卡组确认", "环境统计", "对阵信息", "头像压缩"}
@@ -20,6 +22,6 @@ def unavailable_reply(command, text):
         return present('price_history.availability_4049e29c', {})
     if command == "前排卡组信息":
         return present('front_decks.availability_1ddd1afd', {})
-    if command in {"翻译", "bm", "ym", "blogin"} or "译" in command or "http://" in text or "https://" in text or command.startswith("BV"):
+    if command in {"翻译", "bm", "ym", "blogin"} or re.fullmatch('[中繁英日韩法俄德]译[中繁英日韩法俄德]', command) or link_target(text):
         return present('unavailable.availability_8434d50c', {})
     return None

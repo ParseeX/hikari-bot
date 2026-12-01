@@ -24,7 +24,7 @@ def is_group_request(text: str, *, price_active=False):
     from .availability import unavailable_reply
     from .management import Management
     from hikari_bot.services.official_control import CONTROL_COMMANDS
-    from hikari_bot.services.link_parser import LINK
+    from hikari_bot.services.link_targets import link_target
     command, argument = parse_command(text)
     known = {
         '帮助', 'help', '继续', '输出预览', '样式预览',
@@ -43,7 +43,7 @@ def is_group_request(text: str, *, price_active=False):
         command in known or command.lower() == 'ping'
         or command in CONTROL_COMMANDS or command in Management.COMMANDS
         or re.fullmatch(r'(?:(?:\d{2,4})年)?(?:(?:1[0-2]|[1-9])月)?历史', command)
-        or LINK.search(text) or unavailable_reply(command, text) is not None
+        or link_target(text) or unavailable_reply(command, text) is not None
         or (price_active and not argument and re.fullmatch(r'(?:[0-9]{1,3}|[A-Za-z+]{1,12}|简中|取消|退出)', command))
     )
 

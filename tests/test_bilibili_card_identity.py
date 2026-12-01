@@ -77,7 +77,7 @@ def test_bv_is_not_guessed_from_cover_or_caption(field):
 
 def test_author_does_not_fall_back_to_sender_or_another_forwarded_card():
     from hikari_bot.qq_official.shared_video import shared_author
-    event = dict(message_type=103, author={'name':'sender'}, msg_elements=[
+    event = dict(message_type=102, author={'name':'sender'}, msg_elements=[
         dict(ark_data={'fields':{'source':'哔哩哔哩','title':'first'}}),
         dict(ark_data={'fields':{'source':'哔哩哔哩','title':'second','author':'second-up'}})])
     assert shared_author(event) == ''

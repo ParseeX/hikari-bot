@@ -4,17 +4,16 @@ import asyncio
 import json
 import os
 from pathlib import Path
-import re
 import signal
 import sys
 from tempfile import TemporaryDirectory
 
 from .platform import Media, Result
+from .link_targets import link_target
 
 MAX_BYTES = 100 * 1024 * 1024
 MAX_PARTS = 40
 WORKER = Path(__file__).with_name("link_worker.py")
-LINK = re.compile(r"https?://|\bBV[A-Za-z0-9]{10}\b", re.I)
 WORKER_MESSAGES = {
     'audio_usage': '请发送正确的 BV 号：bm BV号 [分集]',
     'audio_missing': '未找到可下载的音频',
@@ -77,6 +76,10 @@ class LinkParser:
         self.lock = asyncio.Lock()
 
     async def parse(self, text, *, search_title=False, author=''):
+        if not search_title and text.strip().removeprefix('/').split(maxsplit=1)[:1] != ['bm']:
+            text = link_target(text)
+            if text is None:
+                return Result()
         if len(text) > 16000:
             return Result(wording('links.link_parser_89428994', '链接消息过长。', {}))
         if self.lock.locked():

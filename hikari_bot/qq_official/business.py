@@ -199,13 +199,14 @@ class Queries:
                 return Result(present('deck.business_bdca74be', {}))
             return await self.deck_renderer.render(command, argument)
         if self.links:
-            from hikari_bot.services.link_parser import LINK
+            from hikari_bot.services.link_targets import link_target
             if command == 'ym':
                 return Result(present('links.business_ba9cbce5', {}))
-            if command == 'bm' or LINK.search(request.text):
+            target = link_target(request.text)
+            if command == 'bm' or target:
                 if self.notifications and not await asyncio.to_thread(self.notifications.bus.setting, request.actor.key, 'parser'):
                     return Result(present('links.business_d2ee8c4a', {})) if command == 'bm' else Result()
-                return await self.links.parse(f'bm {argument}' if command == 'bm' else request.text)
+                return await self.links.parse(f'bm {argument}' if command == 'bm' else target)
         if request.attachments:
             return Result()
         return None

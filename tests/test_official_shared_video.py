@@ -44,7 +44,7 @@ def test_card_passes_video_address_instead_of_qq_wrapper_to_parser(kind):
 def test_forwarded_elements_and_short_link_escape(kind):
     card = dict(message_type=3, msg_idx='2', content='', ark_data=dict(
         ark_type='miniapp', fields=dict(jump_url=r'https:\/\/b23.tv\/example?x=1&amp;y=2')))
-    event = shared_event(kind, content='', ark_data=None, message_type=103,
+    event = shared_event(kind, content='', ark_data=None, message_type=102,
                          msg_elements=[dict(message_type=102, msg_idx='1', content='', msg_elements=[card])])
     request = request_from_event(SimpleNamespace(self_id='app'), event)
     assert request.shared_video == 'https://b23.tv/example?x=1&y=2'
@@ -70,16 +70,17 @@ def test_plain_text_unrelated_cards_quotes_and_limits_are_unchanged():
     assert shared_video(dict(content=URL, message_type=0)) is None
     assert shared_video(dict(content='ping', message_type=101, ark_data={}, msg_elements=[dict(content=URL)])) is None
     assert shared_video(dict(message_type=3, ark_data=dict(fields=dict(tag='其他应用', preview=URL)))) is None
-    assert shared_video(dict(message_type=103, msg_elements=[dict(content=URL)])) == URL
+    assert shared_video(dict(message_type=103, msg_elements=[dict(content=URL)])) is None
+    assert shared_video(dict(message_type=102, msg_elements=[dict(content=URL)])) == URL
     node = dict(content=URL)
     for _ in range(6):
-        node = dict(msg_elements=[node], message_type=103)
+        node = dict(msg_elements=[node], message_type=102)
     assert shared_video(node) is None
-    assert shared_video(dict(message_type=103, msg_elements=[dict(content='')] * 80 + [dict(content=URL)])) is None
+    assert shared_video(dict(message_type=102, msg_elements=[dict(content='')] * 80 + [dict(content=URL)])) is None
 
 
 def test_official_flattened_forward_example_and_forged_extra_field():
-    event = shared_event(message_type=103, ark_data=None, content='',
+    event = shared_event(message_type=102, ark_data=None, content='',
                          msg_elements=[dict(content='=== 消息 1 ===\n' + URL)])
     assert request_from_event(SimpleNamespace(self_id='app'), event).shared_video == URL
     event = shared_event(message_type=0, ark_data=None, content='ping', _hikari_shared_video=URL)

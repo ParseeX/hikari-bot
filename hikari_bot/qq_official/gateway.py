@@ -60,9 +60,10 @@ class SrbsQQAdapter(Adapter):
         if target == '':
             from .share_probe import capture_missing_card
             capture_missing_card(payload.data)
-        if target is not None:
+        if target is not None or (message and payload.data.get('message_type') == 103):
             # SDK 1.7.x 的 QQReplyMessage 丢弃 ark_data 和嵌套元素，还要求
             # 官方转发示例并未提供的字段。仅对已识别视频提取链接后交回 SDK；
+            # 引用内容不参与自动解析，也不交给 SDK 的有损且更严格的元素模型。
             # 原始 payload 不变，作者、会话、鉴权、回复目标仍由 SDK 验证。
             payload = payload.model_copy(update={'data': {**payload.data, 'msg_elements': None}})
         event = Adapter.payload_to_event(payload)
