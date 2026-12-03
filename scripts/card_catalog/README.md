@@ -30,13 +30,15 @@ python3 scripts/card_catalog/catalog.py \
 
 先检查 `cards.zip.md5`，有变化才下载 `cards.zip`；校验的是解压后的 `cards.json`。在本地比较每张卡片的字段，仅更新变化记录。同时读取 `idChangelog.jsonp` 和 `releaseDates.json`；卡密映射冲突保留在待核对表，不自动合并卡片。卡片在新快照消失时不删除已有数据。
 
-后续重新执行同一命令即可更新，来源未变时不重新下载整库。Bot 原有的“更新数据库”命令和每日 03:00 定时任务现在调用此基础同步，不再下载 MC 库。时间遵循 Bot 原有调度器时区。官方新商品发现与按发售日期触发集换社同步仍属于后续接入工作。
+后续重新执行同一命令即可更新，百鸽来源未变时不重新下载其整库。每次基础同步成功后，仍会下载 [MC 中文库](https://github.com/mycard/ygopro-database/blob/master/locales/zh-CN/cards.cdb)，只迁入已确认身份的异画编号，不覆盖基础资料。MC 快照按 SHA256 保存，相同快照不重复存储；原卡稍后补入时也会重新尝试匹配。两种来源分别提交事务，MC 下载、解析或映射冲突会使命令报错并保留已有异画，已完成的基础资料同步仍保留。
+
+Bot 原有的“更新数据库”命令和每日 03:00 定时任务均调用此同步入口。时间遵循 Bot 原有调度器时区。官方新商品发现与按发售日期触发集换社同步仍属于后续接入工作。
 
 ## Bot 接入和异画编号
 
 `.env.prod` 中设置 `CARD_CATALOG_PATH=/home/xyk/.local/share/hikari-card-catalog/catalog.sqlite3`，未设置时默认使用当前用户的 `~/.local/share/hikari-card-catalog/catalog.sqlite3`。Bot 只读访问主库，资料查询不会回退到旧库或百鸽逐卡 API；文件缺失会报错，不自动创建空库。
 
-首次接入前，执行基础同步及异画迁入：
+基础同步已自动迁入最新 MC 异画；如需使用指定的本地 MC 库，也可手动迁入：
 
 ```bash
 python3 scripts/card_catalog/catalog.py \

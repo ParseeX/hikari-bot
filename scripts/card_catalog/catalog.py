@@ -20,6 +20,7 @@ import zipfile
 
 
 BASE_URL = 'https://ygocdb.com/api/v0/'
+MC_ARTWORK_URL = 'https://raw.githubusercontent.com/mycard/ygopro-database/master/locales/zh-CN/cards.cdb'
 TEMPORARY_MIN = 100000000
 TYPE_TOKEN = 0x4000
 TYPE_MONSTER = 0x1
@@ -418,6 +419,26 @@ def sync_ygocdb(db, snapshots):
                    'imported_at=CASE WHEN sync_state.content_hash!=excluded.content_hash THEN excluded.imported_at ELSE sync_state.imported_at END',
                    ('ygocdb', expected, stamp, stamp))
         db.execute('INSERT INTO sync_runs(source,completed_at,summary_json) VALUES (?,?,?)', ('ygocdb', stamp, encode(result)))
+    return result
+
+
+def sync_artworks(db, snapshots):
+    """独立检查 MC 异画；百鸽未变化也需更新，失败保留已有映射。"""
+    raw = fetch(MC_ARTWORK_URL)
+    checksum = hashlib.sha256(raw).hexdigest()
+    filename = f'mc-artworks-{checksum}.cdb'
+    save_snapshot(snapshots, filename, raw)
+    with db:
+        # 不按来源 hash 跳过：基础库可能刚补入之前无法定位的原卡。
+        result = import_artwork_ids(db, snapshots / filename)
+        stamp = now()
+        db.execute('INSERT INTO sync_state VALUES (?,?,?,?) ON CONFLICT(source) DO UPDATE SET '
+                   'content_hash=excluded.content_hash,checked_at=excluded.checked_at, '
+                   'imported_at=CASE WHEN sync_state.content_hash!=excluded.content_hash '
+                   'THEN excluded.imported_at ELSE sync_state.imported_at END',
+                   ('mc:artworks', checksum, stamp, stamp))
+        db.execute('INSERT INTO sync_runs(source,completed_at,summary_json) VALUES (?,?,?)',
+                   ('mc:artworks', stamp, encode(result)))
     return result
 
 
@@ -878,6 +899,7 @@ def main():
             backup(db, args.db)
         if args.command == 'sync-base':
             result = sync_ygocdb(db, args.db.parent / 'source-snapshots')
+            result['artworks'] = sync_artworks(db, args.db.parent / 'source-snapshots')
         elif args.command == 'import-artworks':
             with db:
                 result = import_artwork_ids(db, args.mc_db)
