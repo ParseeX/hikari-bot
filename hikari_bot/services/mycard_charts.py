@@ -18,22 +18,22 @@ def draw_history_chart(scores, year, month):
     font = FontProperties(fname=str(
         Path(__file__).resolve().parents[1] / 'resources' / 'NotoSansCJKsc-Medium.ttf'))
     blue, ink, muted = '#2563eb', '#182235', '#8591a4'
-    # QQ 会按消息宽度缩放图片，近方形画布保证缩略图中的文字仍可读。
-    figure = Figure(figsize=(5, 5), dpi=150, facecolor='white')
+    # 16:9 紧凑画布配合大字号，减少 QQ 消息图中的空白。
+    figure = Figure(figsize=(5, 2.8125), dpi=160, facecolor='white')
     FigureCanvasAgg(figure)
 
     def text(x, y, value, size, color, **kwargs):
         figure.text(x, y, value, fontproperties=font, fontsize=size, color=color, **kwargs)
 
     last = len(scores) - 1
-    text(.08, .91, 'PT走势', 20, ink)
-    text(.08, .85, f'{year} 年 {month} 月 · {last} 场', 11, muted)
-    text(.94, .91, f'{scores[-1]:.2f}', 24, ink, ha='right')
-    text(.94, .85, f'较月初 {scores[-1] - scores[0]:+.2f}', 11, blue, ha='right')
+    text(.05, .86, 'PT走势', 20, ink)
+    text(.05, .76, f'{year} 年 {month} 月 · {last} 场', 11, muted)
+    text(.96, .86, f'{scores[-1]:.2f}', 24, ink, ha='right')
+    text(.96, .76, f'较月初 {scores[-1] - scores[0]:+.2f}', 11, blue, ha='right')
 
-    axes = figure.add_axes([.14, .13, .80, .59], facecolor='white')
+    axes = figure.add_axes([.105, .12, .855, .58], facecolor='white')
     span = max(max(scores) - min(scores), 20)
-    bottom, top = min(scores) - span * .22, max(scores) + span * .32
+    bottom, top = min(scores) - span * .12, max(scores) + span * .28
     padding = max(last * .025, .15)
     axes.set_xlim(-padding, last + padding)
     axes.set_ylim(bottom, top)
@@ -77,7 +77,6 @@ def draw_history_chart(scores, year, month):
         near_start = peak <= last * .35 and scores[peak] - scores[0] < span * .3
         axes.annotate(f'{scores[0]:.2f}', (0, scores[0]), xytext=(2, -18 if near_start else 12),
                       textcoords='offset points', fontsize=11, color=muted)
-    text(.94, .035, '对局场次', 11, muted, ha='right')
 
     buffer = BytesIO()
     figure.savefig(buffer, format='png', facecolor='white')
