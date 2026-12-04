@@ -26,10 +26,10 @@ def draw_history_chart(scores, year, month):
         figure.text(x, y, value, fontproperties=font, fontsize=size, color=color, **kwargs)
 
     last = len(scores) - 1
-    text(.05, .86, 'PT走势', 20, ink)
-    text(.05, .76, f'{year} 年 {month} 月 · {last} 场', 11, muted)
-    text(.96, .86, f'{scores[-1]:.2f}', 24, ink, ha='right')
-    text(.96, .76, f'较月初 {scores[-1] - scores[0]:+.2f}', 11, blue, ha='right')
+    text(.05, .86, 'PT走势', 16, ink)
+    text(.05, .76, f'{year} 年 {month} 月 · {last} 场', 10, muted)
+    text(.96, .86, f'{scores[-1]:.2f}', 19, ink, ha='right')
+    text(.96, .76, f'较月初 {scores[-1] - scores[0]:+.2f}', 10, blue, ha='right')
 
     axes = figure.add_axes([.105, .12, .855, .58], facecolor='white')
     span = max(max(scores) - min(scores), 20)
