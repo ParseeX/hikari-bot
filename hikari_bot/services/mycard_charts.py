@@ -26,15 +26,16 @@ def draw_history_chart(scores, year, month):
         figure.text(x, y, value, fontproperties=font, fontsize=size, color=color, **kwargs)
 
     last = len(scores) - 1
-    # 两组信息分别与绘图区左右边缘对齐，辅助文字共用一条基线。
-    text(.105, .88, 'PT走势', 16, ink)
-    text(.105, .805, f'{year} 年 {month} 月 · {last} 场', 9, muted)
-    text(.96, .88, f'{scores[-1]:.2f}', 19, ink, ha='right')
-    text(.96, .805, f'较月初 {scores[-1] - scores[0]:+.2f}', 9, blue, ha='right')
+    # 图片接在 QQ 原生正文下方：图头贴近图片边缘，不跟随坐标轴向内缩进。
+    # 用顶端对齐保持不同字号的标题与分数平齐，并减少正文到图头的额外空白。
+    text(.0125, .985, 'PT走势', 16, ink, va='top')
+    text(.0125, .875, f'{year} 年 {month} 月 · {last} 场', 9, muted, va='top')
+    text(.9875, .985, f'{scores[-1]:.2f}', 19, ink, ha='right', va='top')
+    text(.9875, .875, f'较月初 {scores[-1] - scores[0]:+.2f}', 9, blue, ha='right', va='top')
 
-    axes = figure.add_axes([.105, .12, .855, .58], facecolor='white')
+    axes = figure.add_axes([.085, .09, .9025, .67], facecolor='white')
     span = max(max(scores) - min(scores), 20)
-    bottom, top = min(scores) - span * .12, max(scores) + span * .28
+    bottom, top = min(scores) - span * .12, max(scores) + span * .22
     padding = max(last * .025, .15)
     axes.set_xlim(-padding, last + padding)
     axes.set_ylim(bottom, top)
