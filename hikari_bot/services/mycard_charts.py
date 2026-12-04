@@ -29,9 +29,7 @@ def draw_history_chart(scores, year, month):
     text(.08, .91, 'PT走势', 20, ink)
     text(.08, .85, f'{year} 年 {month} 月 · {last} 场', 11, muted)
     text(.94, .91, f'{scores[-1]:.2f}', 24, ink, ha='right')
-    label = '末次 PT' if last else '月初 PT'
-    text(.94, .85, label, 11, muted, ha='right')
-    text(.94, .80, f'较月初 {scores[-1] - scores[0]:+.2f}', 11, blue, ha='right')
+    text(.94, .85, f'较月初 {scores[-1] - scores[0]:+.2f}', 11, blue, ha='right')
 
     axes = figure.add_axes([.14, .13, .80, .59], facecolor='white')
     span = max(max(scores) - min(scores), 20)
