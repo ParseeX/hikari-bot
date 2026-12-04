@@ -5,10 +5,10 @@ from datetime import datetime
 from io import BytesIO
 
 import matplotlib.pyplot as plt
-from matplotlib.ticker import MaxNLocator
 import pytz
 
 from . import mycard as mycard_service
+from .mycard_charts import draw_history_chart
 from .mycard_history import is_zero_delta_match as _is_zero_delta_match, record_month, month_trend
 from .platform import Result
 
@@ -70,33 +70,8 @@ async def history_report(user_id, month, year):
                 parts['rank_value'] = rank
                 parts['ranking'] = wording('history.mycard_reports_77fb0a39', '\n当前排名：{rank}', {'rank': rank})
 
-        plt.figure(figsize=(8, 6))
-
-        # 绘制折线
-        plt.plot(pt, marker='.', linestyle='--', color='b', linewidth=0.5)
-
-        # 不显示标题、标签和图例
-        plt.title("")  # 不显示标题
-        plt.xlabel("")  # 不显示 x 轴标签
-        plt.ylabel("")  # 不显示 y 轴标签
-        plt.grid(False)  # 隐藏网格
-
-        # 标记第一个数据点和历史最高分数据点
-        if pt:
-            plt.text(0, pt[0], f"{pt[0]:.2f}", ha='center', va='bottom', fontsize=10, color='black')
-            max_idx = pt.index(max(pt))
-            plt.text(max_idx, pt[max_idx], f"{pt[max_idx]:.2f}", ha='center', va='bottom', fontsize=10, color='black')
-
-        plt.gca().xaxis.set_major_locator(MaxNLocator(integer=True))
-        plt.subplots_adjust(left=0.05, right=0.95, top=0.95, bottom=0.05)
-
-        # 保存图表到内存中的二进制流
-        buf = BytesIO()
-        plt.savefig(buf, format="png", bbox_inches='tight')
-        buf.seek(0)  # 将文件指针移到开始位置
-        plt.close()
-
-        return Result(wording('history.mycard_reports_body_2fe0148e', '{content}', {'content': parts['summary'] + parts['score'] + parts['ranking'], **parts}), (buf.getvalue(),))
+        chart = draw_history_chart(pt, year, month)
+        return Result(wording('history.mycard_reports_body_2fe0148e', '{content}', {'content': parts['summary'] + parts['score'] + parts['ranking'], **parts}), (chart,))
 
     return Result(wording('history.mycard_reports_body_2fe0148e', '{content}', {'content': result_message, **parts}))
 
