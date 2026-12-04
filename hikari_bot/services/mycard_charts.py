@@ -26,10 +26,11 @@ def draw_history_chart(scores, year, month):
         figure.text(x, y, value, fontproperties=font, fontsize=size, color=color, **kwargs)
 
     last = len(scores) - 1
-    text(.05, .86, 'PT走势', 16, ink)
-    text(.05, .76, f'{year} 年 {month} 月 · {last} 场', 10, muted)
-    text(.96, .86, f'{scores[-1]:.2f}', 19, ink, ha='right')
-    text(.96, .76, f'较月初 {scores[-1] - scores[0]:+.2f}', 10, blue, ha='right')
+    # 两组信息分别与绘图区左右边缘对齐，辅助文字共用一条基线。
+    text(.105, .88, 'PT走势', 16, ink)
+    text(.105, .805, f'{year} 年 {month} 月 · {last} 场', 9, muted)
+    text(.96, .88, f'{scores[-1]:.2f}', 19, ink, ha='right')
+    text(.96, .805, f'较月初 {scores[-1] - scores[0]:+.2f}', 9, blue, ha='right')
 
     axes = figure.add_axes([.105, .12, .855, .58], facecolor='white')
     span = max(max(scores) - min(scores), 20)
@@ -45,7 +46,7 @@ def draw_history_chart(scores, year, month):
     # 最后一场始终可读，且不与相邻的自动刻度挤在一起。
     ticks = [tick for tick in ticks if 0 <= tick < last and last - tick >= max(last * .12, 1)]
     axes.set_xticks(sorted(set([0, *ticks, last])))
-    axes.tick_params(axis='both', labelsize=11, colors=muted, length=0, pad=8)
+    axes.tick_params(axis='both', labelsize=9, colors=muted, length=0, pad=6)
     axes.grid(axis='y', color='#eaf0f7', linewidth=.8, zorder=0)
     for spine in axes.spines.values():
         spine.set_visible(False)
@@ -69,14 +70,14 @@ def draw_history_chart(scores, year, month):
                  edgecolor='white', linewidth=1.5, zorder=5)
     # 端点峰值向图内对齐；起点恰为最高点时只标一次，避免数字重叠。
     alignment = 'left' if peak <= last * .25 else 'right' if peak >= last * .75 else 'center'
-    axes.annotate(f'最高 {scores[peak]:.2f}', (peak, scores[peak]), xytext=(0, 15),
+    axes.annotate(f'最高 {scores[peak]:.2f}', (peak, scores[peak]), xytext=(0, 10),
                   textcoords='offset points', ha=alignment, va='bottom',
-                  fontproperties=font, fontsize=12, color=blue,
-                  bbox={'boxstyle': 'round,pad=.3', 'fc': '#eff6ff', 'ec': 'none'}, zorder=6)
+                  fontproperties=font, fontsize=10, color=blue,
+                  bbox={'boxstyle': 'round,pad=.25', 'fc': '#eff6ff', 'ec': 'none'}, zorder=6)
     if peak != 0:
         near_start = peak <= last * .35 and scores[peak] - scores[0] < span * .3
-        axes.annotate(f'{scores[0]:.2f}', (0, scores[0]), xytext=(2, -18 if near_start else 12),
-                      textcoords='offset points', fontsize=11, color=muted)
+        axes.annotate(f'{scores[0]:.2f}', (0, scores[0]), xytext=(2, -15 if near_start else 9),
+                      textcoords='offset points', fontsize=9, color=muted)
 
     buffer = BytesIO()
     figure.savefig(buffer, format='png', facecolor='white')
